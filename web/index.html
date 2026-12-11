@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pregunta a tu documento</title>
+<style>
+:root {
+  --fondo: #e9eef3;
+  --panel: #f8fafc;
+  --tinta: #14213d;
+  --suave: #5b6b82;
+  --linea: #c9d3df;
+  --acento: #0b7285;
+  --acento-fondo: #d3ebf0;
+  --error: #a61e4d;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--tinta);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--linea);
+  background: var(--panel);
+}
+
+header h1 {
+  margin: 0;
+  font: 600 17px/1.2 system-ui, sans-serif;
+}
+
+header p {
+  margin: 2px 0 0;
+  color: var(--suave);
+  font-size: 14px;
+}
+
+main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 16px;
+}
+
+.hilo {
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.vacio {
+  color: var(--suave);
+  text-align: center;
+  margin-top: 12vh;
+}
+
+.vacio button {
+  margin: 6px 4px 0;
+  background: var(--panel);
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--tinta);
+  cursor: pointer;
+}
+
+.vacio button:hover {
+  border-color: var(--acento);
+}
+
+.usuario {
+  align-self: flex-end;
+  max-width: 85%;
+  background: var(--acento);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 14px 14px 3px 14px;
+}
+
+.ia {
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.ia .texto {
+  font: 17px/1.65 Georgia, "Times New Roman", serif;
+  white-space: pre-wrap;
+  max-width: 68ch;
+}
+
+.ia .texto.error {
+  color: var(--error);
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+}
+
+.cursor::after {
+  content: "▍";
+  color: var(--acento);
+  animation: p 1s steps(2) infinite;
+}
+
+@keyframes p {
+  50% {
+    opacity: 0;
+  }
+}
+
+details {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--suave);
+}
+
+summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.frag {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-left: 3px solid var(--acento);
+  border-radius: 0 6px 6px 0;
+  color: var(--tinta);
+  white-space: pre-wrap;
+}
+
+.frag b {
+  display: block;
+  color: var(--acento);
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+
+form {
+  display: flex;
+  gap: 8px;
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 12px 16px 18px;
+}
+
+input {
+  flex: 1;
+  font: inherit;
+  padding: 12px 14px;
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--tinta);
+}
+
+button.enviar {
+  font: inherit;
+  font-weight: 600;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--acento);
+  color: #fff;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor::after {
+    animation: none;
+  }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Pregunta a tu documento</h1>
+  <p>Las respuestas salen solo del PDF indexado.</p>
+</header>
+<main id="main"><div class="hilo" id="hilo">
+  <div class="vacio" id="vacio">
+    <p>Haz una pregunta sobre el documento, por ejemplo:</p>
+    <button type="button">¿Cuántos planetas tiene el sistema solar?</button>
+    <button type="button">¿Por qué Plutón ya no es un planeta?</button>
+    <button type="button">¿Qué pasará con el Sol en el futuro?</button>
+  </div>
+</div></main>
+<form id="form">
+  <input id="entrada" placeholder="Escribe tu pregunta" autocomplete="off" autofocus>
+  <button class="enviar" id="boton">Preguntar</button>
+</form>
+<script>
+const hilo = document.getElementById("hilo");
+const main = document.getElementById("main");
+const form = document.getElementById("form");
+const entrada = document.getElementById("entrada");
+const boton = document.getElementById("boton");
+
+function agregar(clase, texto) {
+  document.getElementById("vacio")?.remove();
+  const div = document.createElement("div");
+  div.className = clase;
+  if (texto) div.textContent = texto;
+  hilo.appendChild(div);
+  main.scrollTop = main.scrollHeight;
+  return div;
+}
+
+function pintarFuentes(contenedor, fuentes) {
+  const det = document.createElement("details");
+  const paginas = [...new Set(fuentes.map(f => f.pagina))].sort((a, b) => a - b);
+  const sum = document.createElement("summary");
+  sum.textContent = "Fuentes: página " + paginas.join(", ");
+  det.appendChild(sum);
+  fuentes.forEach(f => {
+    const d = document.createElement("div");
+    d.className = "frag";
+    const t = document.createElement("b");
+    t.textContent = "Página " + f.pagina;
+    d.append(t, f.texto);
+    det.appendChild(d);
+  });
+  contenedor.appendChild(det);
+}
+
+async function preguntar(pregunta) {
+  agregar("usuario", pregunta);
+  const ia = agregar("ia");
+  const texto = document.createElement("div");
+  texto.className = "texto cursor";
+  ia.appendChild(texto);
+  boton.disabled = entrada.disabled = true;
+
+  try {
+    const resp = await fetch("/api/preguntar", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({pregunta})
+    });
+    if (!resp.ok) throw new Error((await resp.json()).error || "Error del servidor");
+
+    const lector = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let resto = "";
+    while (true) {
+      const {done, value} = await lector.read();
+      if (done) break;
+      resto += decoder.decode(value, {stream: true});
+      const lineas = resto.split("\n");
+      resto = lineas.pop();
+      for (const l of lineas.filter(Boolean)) {
+        const msg = JSON.parse(l);
+        if (msg.tipo === "texto") texto.textContent += msg.texto;
+        else if (msg.tipo === "fuentes") pintarFuentes(ia, msg.fuentes);
+        else if (msg.tipo === "error") { texto.classList.add("error"); texto.textContent = "No se pudo responder: " + msg.mensaje; }
+        main.scrollTop = main.scrollHeight;
+      }
+    }
+  } catch (e) {
+    texto.classList.add("error");
+    texto.textContent = "No se pudo conectar con el servidor: " + e.message;
+  } finally {
+    texto.classList.remove("cursor");
+    boton.disabled = entrada.disabled = false;
+    entrada.focus();
+  }
+}
+
+form.addEventListener("submit", e => {
+  e.preventDefault();
+  const p = entrada.value.trim();
+  if (!p) return;
+  entrada.value = "";
+  preguntar(p);
+});
+document.querySelectorAll(".vacio button").forEach(b =>
+  b.addEventListener("click", () => preguntar(b.textContent)));
+
+</script>
+</body>
+</html>
